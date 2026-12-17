@@ -1,0 +1,26 @@
+[
+  {
+    "id": "lychee",
+    "science": "荔枝采收后，果皮失水会加剧褐变。适当低温和较高相对湿度有助于减缓品质下降。果皮颜色不能单独代表果肉品质。",
+    "science_name": "加州大学戴维斯分校：荔枝采后资料",
+    "science_url": "https://postharvest.ucdavis.edu/produce-facts-sheets/lychee",
+    "question": "苏轼写“日啖荔枝三百颗”，荔枝为什么容易变褐？",
+    "detail": "不是越冷越好。适温要考虑品种和贮藏时间；低温过度也可能造成冷害。家庭保存不必照搬商业贮藏条件。"
+  },
+  {
+    "id": "tea",
+    "science": "红茶加工中，儿茶素等成分在酶促氧化过程中转化，形成茶黄素等物质，参与塑造茶汤的颜色和风味。这里的“发酵”是制茶术语，不等于通常所说的微生物发酵。",
+    "science_name": "Chemical & Pharmaceutical Bulletin：红茶多酚的形成",
+    "science_url": "https://pubmed.ncbi.nlm.nih.gov/33268645/",
+    "question": "卢仝的七碗茶写了什么？红茶为什么红？",
+    "detail": "这里主要讨论红茶加工中的氧化，不是拿诗中所写的茶来鉴定现代茶类。"
+  },
+  {
+    "id": "rice",
+    "science": "煮饭时，米粒里的淀粉在水和热的作用下吸水膨胀，原有的有序结构被破坏。这个过程叫淀粉糊化，是生米变得柔软的重要原因。",
+    "science_name": "JNSV：烹煮中米粒与淀粉糊化研究",
+    "science_url": "https://pubmed.ncbi.nlm.nih.gov/3437340/",
+    "question": "“粒粒皆辛苦”让我想到米饭，生米为什么越煮越软？",
+    "detail": "研究显示，米的品种、浸泡情况和烹煮方式会影响糊化过程；不能把某个实验的用时当成所有米的固定做法。"
+  }
+]

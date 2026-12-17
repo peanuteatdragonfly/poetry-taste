@@ -1,0 +1,66 @@
+[
+  {
+    "id": "lychee",
+    "food": "荔枝",
+    "tags": [
+      "荔枝",
+      "蘇軾",
+      "苏轼",
+      "苏东坡",
+      "三百颗",
+      "岭南",
+      "褐变"
+    ],
+    "title": "岭南一枝",
+    "theme": "采后褐变",
+    "icon": "荔",
+    "color": "berry",
+    "author": "宋 · 苏轼",
+    "poem": "《食荔枝》（据《施注苏诗》卷三十七）",
+    "lines": "罗浮山下四时春，卢橘杨梅次第新。\n日啖荔枝三百颗，不辞长作岭南人。",
+    "poetry_url": "https://www.shidianguji.com/book/SK2380/chapter/1kf19b5s1zmyx"
+  },
+  {
+    "id": "tea",
+    "food": "茶",
+    "tags": [
+      "茶",
+      "卢仝",
+      "七碗",
+      "红茶",
+      "绿茶",
+      "茶多酚"
+    ],
+    "title": "七碗清风",
+    "theme": "茶叶氧化",
+    "icon": "茶",
+    "color": "leaf",
+    "author": "唐 · 卢仝",
+    "poem": "《走笔谢孟谏议寄新茶》",
+    "lines": "一碗喉吻润，两碗破孤闷。\n七碗吃不得也，唯觉两腋习习清风生。",
+    "poetry_url": "https://zh.wikisource.org/zh-hans/走笔谢孟谏议寄新茶"
+  },
+  {
+    "id": "rice",
+    "food": "米饭",
+    "tags": [
+      "米饭",
+      "煮饭",
+      "大米",
+      "粳米",
+      "米粒",
+      "淀粉",
+      "悯农",
+      "李绅",
+      "粒粒皆辛苦"
+    ],
+    "title": "盘中一粒",
+    "theme": "淀粉糊化",
+    "icon": "米",
+    "color": "grain",
+    "author": "唐 · 李绅",
+    "poem": "《悯农》（锄禾日当午）",
+    "lines": "锄禾日当午，汗滴禾下土。\n谁知盘中餐，粒粒皆辛苦。",
+    "poetry_url": "https://zh.wikisource.org/zh-hans/悯农_(李绅)"
+  }
+]
