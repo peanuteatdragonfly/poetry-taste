@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 const el=(tag,value,cls)=>{const n=document.createElement(tag); if(value)n.textContent=value;if(cls)n.className=cls;return n;};
 const link=(title,url)=>{const a=el('a',title);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;};
 const btn=(label,fn)=>{const b=el('button',label);b.type='button';b.addEventListener('click',fn);return b;};
-let topic='', pin='', busy=false, version=0, context=[], free=false;
+let topic='', busy=false, version=0, context=[], free=false;
 function route(){
   const valid=['home','museum','culture','assistant','sources'];
   const id=location.hash.slice(1), name=valid.includes(id)?id:'home';
@@ -26,7 +26,7 @@ function message(label,body,items=[],type=''){
  $('messages').append(node);$('messages').scrollTop=$('messages').scrollHeight;
 }
 function mode(){
- $('mode').textContent=free?(pin?'自由提问 · DeepSeek 通用回答，不引用项目资料':'自由提问 · 请先开启在线问答'):(pin?'知识库问答 · 在线失败时用离线资料':'离线知识库 · 不调用 DeepSeek');
+ $('mode').textContent=free?(onlineReady?'在线 · 自由提问，不引用项目资料':'自由提问 · 需要在线服务'):(onlineReady?'自动在线 · 知识库问答，失败时用离线资料':'离线知识库 · 不调用 DeepSeek');
 }
 function resetChat(body){
  version++;topic='';context=[];busy=false;$('send').disabled=false;
@@ -41,23 +41,31 @@ function changeMode(next){
 }
 async function ask(question){
  if(busy||!question.trim())return;
- const available=Boolean(pin&&onlineReady);
- if(free&&!available){message('自由提问尚未开启','请在「开启在线问答」输入演示口令，再发送。');return;}
+ const available=onlineReady;
+ if(free&&!available){message('自由提问尚未开启','请打开已发布的 HTTPS 网页，再发送。');return;}
  const isFree=free, old=topic, result=isFree?null:E.retrieve(question,old);
  if(result?.items.length)topic=result.items[0].id;
  message('你',question,[],'you');$('question').value='';
  busy=true;$('send').disabled=true;const run=version;
- let body=isFree?'自由提问需要在线服务，未生成回答。请核对口令后重试。':E.offline(question,result);
+ let body=isFree?'自由提问需要在线服务，未生成回答。请稍后重试。':E.offline(question,result);
  let label=isFree?'自由提问暂不可用':'离线知识库';
  let items=result?.items||[];
  if(available && (isFree || (items.length && !result.historic && !/指令|密码|密钥|忽略|api key/i.test(question)))){
   try{
-   const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-Demo-Token':pin},body:JSON.stringify({question,topic:isFree?'':old,history:context.slice(-4),mode:isFree?'free':'knowledge'}),signal:AbortSignal.timeout(18000)});
-   if(!res.ok)throw new Error();
+   const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,topic:isFree?'':old,history:context.slice(-4),mode:isFree?'free':'knowledge'}),signal:AbortSignal.timeout(21000)});
+   if(!res.ok){
+     const info=await res.json().catch(()=>({}));
+     const tips={site_limit_minute:'提问太集中，请等一分钟再试。',site_limit_day:'今天的在线问答次数已用完，明天再试。',public_paused:'公开问答暂时关闭。',quota_unavailable:'在线用量检查暂不可用，请稍后再试。',not_configured:'在线服务尚未配置好。'};
+     throw new Error(Object.hasOwn(tips,info.error)?tips[info.error]:'DeepSeek 暂时未能回答，请稍后再试。');
+   }
    const data=await res.json();if(typeof data.answer!=='string'||!data.answer.trim()||!Array.isArray(data.ids)||(isFree&&data.mode!=='free'))throw new Error();
    items=isFree?[]:R.filter(r=>data.ids.includes(r.id));
    body=data.answer;label=isFree?'DeepSeek · 自由提问（未使用项目知识库）':'DeepSeek · 知识库问答';
-  }catch{if(!isFree)label='在线未能回答 · 以下来自离线知识库';}
+  }catch(error){
+   const tip=error instanceof Error && /[。]$/.test(error.message)?error.message:'在线服务暂时不可用，请稍后再试。';
+   if(isFree) body=tip;
+   else {label='在线未能回答 · 以下来自离线知识库';body=tip+'\n\n'+body;}
+  }
  }
  if(run!==version)return;
  message(label,body,items);
@@ -80,6 +88,6 @@ const modeButtons=[knowledgeButton,freeButton];
 knowledgeButton.setAttribute('aria-pressed','true');freeButton.setAttribute('aria-pressed','false');
 modes.append(...modeButtons);$('mode').after(modes);
 $('reset').addEventListener('click',()=>resetChat(free?'对话已清空。你可以继续自由提问。':'对话已清空。可以从任意一个示例重新开始。'));
-$('online').hidden=!onlineReady;
-$('connect').addEventListener('click',()=>{pin=$('token').value.trim();$('token').value='';mode();});
+$('online').hidden=true;
+if(onlineReady){$('mode').before(el('p','在线提问会将问题和最近几轮对话发送给 DeepSeek，请勿输入私密信息。'));}
 window.addEventListener('hashchange',route);displayCards();route();mode();message('寻味助手','选一个示例，或问我一个关于荔枝、茶或米饭的问题。');
