@@ -6,12 +6,12 @@ const $=id=>document.getElementById(id);
 const el=(tag,value,cls)=>{const n=document.createElement(tag); if(value)n.textContent=value;if(cls)n.className=cls;return n;};
 const link=(title,url)=>{const a=el('a',title);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;};
 const btn=(label,fn)=>{const b=el('button',label);b.type='button';b.addEventListener('click',fn);return b;};
-const backgrounds={assistant:'0% 0%',museum:'100% 0%',culture:'0% 100%',sources:'100% 100%'};
+const backgrounds={assistant:5872,museum:5871,culture:5875,sources:5873};
 function route(){
  const key=location.hash.slice(1),name=Object.hasOwn(backgrounds,key)?key:'assistant';
  document.querySelectorAll('.view').forEach(n=>n.hidden=n.id!==name);
  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+name?'page':'false'));
-document.getElementById('scene').style.setProperty('--crop',backgrounds[name]);
+document.body.dataset.view=name;document.getElementById('scene').style.backgroundImage='url(images/IMG_'+backgrounds[name]+'.jpg)';
  window.scrollTo(0,0);
 }
 window.onhashchange=route;route();
@@ -20,11 +20,12 @@ for(let i=0;i<14;i++){
 }
 function settings(){
  const root=document.documentElement;
+ root.style.setProperty('--paper','rgba(255,252,243,'+document.getElementById('opacity').value/100+')');document.getElementById('percent').value=document.getElementById('opacity').value+'%';
  root.style.fontSize=$('size').value=$('scale').value+'px';
  root.style.fontFamily=['"Songti SC",SimSun,"Noto Serif CJK SC",serif','KaiTi,STKaiti,"Kaiti SC",cursive','"PingFang SC","Microsoft YaHei",sans-serif'][$('font').selectedIndex];
  root.classList.toggle('still',$('still').checked);
 }
-for(const id of ['font','scale','still']){
+for(const id of ['font','scale','opacity','still']){
  const n=$(id),prop=id==='still'?'checked':'value';
  try{const v=localStorage['taste-'+id];if(v)n[prop]=JSON.parse(v)}catch{}
  n.oninput=()=>{settings();try{localStorage['taste-'+id]=JSON.stringify(n[prop])}catch{}};

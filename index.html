@@ -1,11 +1,11 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>诗中寻味 · 诗词与食品科学</title><link rel="stylesheet" href="style.css?v=4">
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>诗中寻味 · 诗词与食品科学</title><link rel="stylesheet" href="style.css?v=5">
 <body><div id="scene"></div><div id="leaves"></div>
 <header><a class="brand" href="#assistant"><b>味</b>诗中寻味</a><nav><a href="#assistant">寻味助手</a><a href="#museum">诗食博物馆</a><a href="#culture">古今食事</a><a href="#sources">知识探索</a></nav>
-<details><summary>字 ᵃ</summary><aside><label>字体 <select id="font"><option>宋体</option><option>楷体</option><option>黑体</option></select></label><label>字号 <output id="size"></output><input type="range" id="scale" min="14" max="22" value="17"></label><label><input type="checkbox" id="still"> 静止背景</label></aside></details></header>
+<details><summary>外观</summary><aside><label>字体 <select id="font"><option>宋体</option><option>楷体</option><option>黑体</option></select></label><label>字号 <output id="size"></output><input type="range" id="scale" min="14" max="22" value="17"></label><label>卡片不透明度 <output id="percent"></output><input type="range" id="opacity" min="60" max="100" value="95"></label><label><input type="checkbox" id="still"> 静止背景</label></aside></details></header>
 <main><section class="view" id="assistant"><div id="intro"><button id="face" aria-label="切换人物表情"><img id="avatar" src="images/assistant.PNG" alt="寻味助手"></button><h1>寻味助手</h1></div>
 <div id="messages" role="log"></div>
 <form id="chat"><textarea id="question" required maxlength="500" rows="2" placeholder="问问 DeepSeek，请勿输入隐私信息" aria-label="自由提问"></textarea><div><button id="reset" type="button">↻　新对话</button><button id="send">发送 ↑</button></div></form></section>
 <section class="view" id="museum" hidden><h1>诗食博物馆</h1><input id="search" type="search" placeholder="搜食物、诗句、作者或科学现象" aria-label="搜索"><div class="grid" id="cards"></div></section>
 <section class="view" id="culture" hidden><h1>古今食事</h1><div id="choices"></div><div id="culture-list"></div></section>
 <section class="view" id="sources" hidden><h1>知识探索</h1><p>从诗文原句读起，再查阅食品科学资料。</p><div class="grid" id="sources-list"></div></section></main>
-<script src="config.js"></script><script src="knowledge/records.js?v=4"></script><script src="app.js?v=4"></script></body></html>
+<script src="config.js"></script><script src="knowledge/records.js?v=5"></script><script src="app.js?v=5"></script></body></html>
