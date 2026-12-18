@@ -1,93 +1,86 @@
 'use strict';
-const R=globalThis.TASTE_RECORDS, E=globalThis.TasteEngine;
+const R=globalThis.TASTE_RECORDS;
 const endpoint=globalThis.TASTE_CONFIG.endpoint;
 const onlineReady=location.protocol==='https:' && /^https:\/\//.test(endpoint);
 const $=id=>document.getElementById(id);
 const el=(tag,value,cls)=>{const n=document.createElement(tag); if(value)n.textContent=value;if(cls)n.className=cls;return n;};
 const link=(title,url)=>{const a=el('a',title);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;};
 const btn=(label,fn)=>{const b=el('button',label);b.type='button';b.addEventListener('click',fn);return b;};
-let topic='', busy=false, version=0, context=[], free=false;
+const backgrounds={assistant:'0% 0%',museum:'100% 0%',culture:'0% 100%',sources:'100% 100%'};
 function route(){
-  const valid=['home','museum','culture','assistant','sources'];
-  const id=location.hash.slice(1), name=valid.includes(id)?id:'home';
-  document.querySelectorAll('.view').forEach(n=>n.hidden=n.id!==name);
-  document.querySelectorAll('nav a').forEach(a=>{if(a.hash==='#'+name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
-  window.scrollTo(0,0);
+ const key=location.hash.slice(1),name=Object.hasOwn(backgrounds,key)?key:'assistant';
+ document.querySelectorAll('.view').forEach(n=>n.hidden=n.id!==name);
+ document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+name?'page':'false'));
+document.getElementById('scene').style.setProperty('--crop',backgrounds[name]);
+ window.scrollTo(0,0);
 }
-function displayCards(query=''){
-  const q=query.trim();const found=R.filter(r=>!q||[...r.tags,r.food,r.poem,r.theme].some(t=>t.includes(q)));
-  $('cards').replaceChildren();
-  if(!found.length)$('cards').append(el('p','没有匹配的条目。试试荔枝、茶或米饭。'));
-  found.forEach(r=>{const c=el('article',null,'card');c.append(el('span',r.icon,'medal '+r.color),el('h2',r.title),el('p',r.food+' · '+r.theme),el('blockquote',r.lines),link(r.poem,r.poetry_url),el('p',r.author),btn('带着问题去问',()=>{location.hash='assistant';$('question').value=r.question;$('question').focus();}));$('cards').append(c);});
+window.onhashchange=route;route();
+for(let i=0;i<14;i++){
+ const leaf=el('i');leaf.style.cssText='left:'+Math.random()*98+'%;animation-duration:'+(9+Math.random()*11)+'s;animation-delay:-'+Math.random()*20+'s';$('leaves').append(leaf);
 }
-function message(label,body,items=[],type=''){
- const node=el('article',null,'message '+type);node.append(el('small',label),el('div',body));
- if(items.length){const list=el('ul');for(const r of items){[link('诗文｜'+r.poem,r.poetry_url),link('食科｜'+r.science_name,r.science_url)].forEach(a=>{const li=el('li');li.append(a);list.append(li);});}node.append(list);}
- $('messages').append(node);$('messages').scrollTop=$('messages').scrollHeight;
+function settings(){
+ const root=document.documentElement;
+ root.style.fontSize=$('size').value=$('scale').value+'px';
+ root.style.fontFamily=['"Songti SC",SimSun,"Noto Serif CJK SC",serif','KaiTi,STKaiti,"Kaiti SC",cursive','"PingFang SC","Microsoft YaHei",sans-serif'][$('font').selectedIndex];
+ root.classList.toggle('still',$('still').checked);
 }
-function mode(){
- $('mode').textContent=free?(onlineReady?'在线 · 自由提问，不引用项目资料':'自由提问 · 需要在线服务'):(onlineReady?'自动在线 · 知识库问答，失败时用离线资料':'离线知识库 · 不调用 DeepSeek');
+for(const id of ['font','scale','still']){
+ const n=$(id),prop=id==='still'?'checked':'value';
+ try{const v=localStorage['taste-'+id];if(v)n[prop]=JSON.parse(v)}catch{}
+ n.oninput=()=>{settings();try{localStorage['taste-'+id]=JSON.stringify(n[prop])}catch{}};
 }
-function resetChat(body){
- version++;topic='';context=[];busy=false;$('send').disabled=false;
- $('messages').replaceChildren();message('寻味助手',body);
+settings();
+document.onclick=e=>{if(!e.target.closest('details'))document.querySelector('details').open=false};
+function prepare(r){
+ location.hash='assistant';route();$('question').value=r.question;$('question').focus();
 }
-function changeMode(next){
- if(free===next)return;
- free=next; mode();
- $('question').placeholder=free?'例如：你好，给我一个学习小建议':'例如：荔枝为什么容易变褐？';
- for(const b of modeButtons)b.setAttribute('aria-pressed',String((b===freeButton)===free));
- resetChat(free?'可以问知识库之外的问题。问题和最近几轮对话会发给 DeepSeek，请勿输入密码、密钥等私密内容。':'选一个示例，或问我关于荔枝、茶或米饭的问题。');
+function cards(q=''){
+ const list=$('cards');list.replaceChildren();
+ R.filter(r=>[r.title,r.author,r.lines,r.food,r.poem,r.theme,r.science,...r.tags].join(' ').includes(q.trim())).forEach(r=>{
+ const c=el('article');c.append(el('small',r.food+'　／　'+r.theme),el('h2',r.title),el('blockquote',r.lines),el('p',r.author+' '+r.poem),btn('读古今食事 →',()=>{read(r);location.hash='culture'}));list.append(c);
+ });
+ if(!list.childElementCount)list.append('没有找到，试试“苏轼”或“褐变”。');
 }
-async function ask(question){
- if(busy||!question.trim())return;
- const available=onlineReady;
- if(free&&!available){message('自由提问尚未开启','请打开已发布的 HTTPS 网页，再发送。');return;}
- const isFree=free, old=topic, result=isFree?null:E.retrieve(question,old);
- if(result?.items.length)topic=result.items[0].id;
- message('你',question,[],'you');$('question').value='';
- busy=true;$('send').disabled=true;const run=version;
- let body=isFree?'自由提问需要在线服务，未生成回答。请稍后重试。':E.offline(question,result);
- let label=isFree?'自由提问暂不可用':'离线知识库';
- let items=result?.items||[];
- if(available && (isFree || (items.length && !result.historic && !/指令|密码|密钥|忽略|api key/i.test(question)))){
-  try{
-   const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,topic:isFree?'':old,history:context.slice(-4),mode:isFree?'free':'knowledge'}),signal:AbortSignal.timeout(21000)});
-   if(!res.ok){
-     const info=await res.json().catch(()=>({}));
-     const tips={site_limit_minute:'提问太集中，请等一分钟再试。',site_limit_day:'今天的在线问答次数已用完，明天再试。',public_paused:'公开问答暂时关闭。',quota_unavailable:'在线用量检查暂不可用，请稍后再试。',not_configured:'在线服务尚未配置好。'};
-     throw new Error(Object.hasOwn(tips,info.error)?tips[info.error]:'DeepSeek 暂时未能回答，请稍后再试。');
-   }
-   const data=await res.json();if(typeof data.answer!=='string'||!data.answer.trim()||!Array.isArray(data.ids)||(isFree&&data.mode!=='free'))throw new Error();
-   items=isFree?[]:R.filter(r=>data.ids.includes(r.id));
-   body=data.answer;label=isFree?'DeepSeek · 自由提问（未使用项目知识库）':'DeepSeek · 知识库问答';
-  }catch(error){
-   const tip=error instanceof Error && /[。]$/.test(error.message)?error.message:'在线服务暂时不可用，请稍后再试。';
-   if(isFree) body=tip;
-   else {label='在线未能回答 · 以下来自离线知识库';body=tip+'\n\n'+body;}
-  }
- }
- if(run!==version)return;
- message(label,body,items);
- if(!isFree||label.startsWith('DeepSeek')){context.push({role:'user',content:question},{role:'assistant',content:body});context=context.slice(-4);}
- busy=false;$('send').disabled=false;
+function read(r){
+ const c=el('article'),cols=el('div',null,'cols');
+ for(const [name,body] of [['诗里的滋味',r.culture],[r.theme,r.science]]){
+ const d=el('div');d.append(el('h2',name),el('p',body));cols.append(d)}
+ c.append(el('blockquote',r.lines),el('small',r.author+' '+r.poem),cols,el('p',r.limit,'note'),btn('问助手　'+r.question,()=>prepare(r)));
+ $('culture-list').replaceChildren(c);
+ Array.from($('choices').children).forEach(b=>b.setAttribute('aria-pressed',b.textContent===r.food));
 }
-R.forEach(r=>{
- const c=el('article',null,'compare');c.append(el('h2',r.food+' · '+r.theme));const grid=el('div',null,'columns');
- const old=el('div'), now=el('div');old.append(el('h3','诗与饮食'),el('p',r.culture),link('读诗文',r.poetry_url));now.append(el('h3','现代食品科学'),el('p',r.science),link('核对科学来源',r.science_url));grid.append(old,now);c.append(grid,el('p','证据边界：'+r.limit));$('culture-list').append(c);
- const s=el('article',null,'card');s.append(el('h2',r.food),link(r.poem,r.poetry_url),el('br'),link(r.science_name,r.science_url));$('sources-list').append(s);
- $('suggestions').append(btn(r.food+'示例',()=>{changeMode(false);ask(r.question);}));
-});
-$('search').addEventListener('input',e=>displayCards(e.target.value));
-$('chat').addEventListener('submit',e=>{e.preventDefault();ask($('question').value);});
-const modes=el('div',null,'sugs');
-modes.setAttribute('role','group');modes.setAttribute('aria-label','问答模式');
-const knowledgeButton=btn('知识库问答',()=>changeMode(false));
-const freeButton=btn('自由提问',()=>changeMode(true));
-const modeButtons=[knowledgeButton,freeButton];
-knowledgeButton.setAttribute('aria-pressed','true');freeButton.setAttribute('aria-pressed','false');
-modes.append(...modeButtons);$('mode').after(modes);
-$('reset').addEventListener('click',()=>resetChat(free?'对话已清空。你可以继续自由提问。':'对话已清空。可以从任意一个示例重新开始。'));
-$('online').hidden=true;
-if(onlineReady){$('mode').before(el('p','在线提问会将问题和最近几轮对话发送给 DeepSeek，请勿输入私密信息。'));}
-window.addEventListener('hashchange',route);displayCards();route();mode();message('寻味助手','选一个示例，或问我一个关于荔枝、茶或米饭的问题。');
+for(const r of R){
+ $('choices').append(btn(r.food,()=>read(r)));
+ const c=el('article');c.append(el('h2',r.food+' · '+r.theme),el('small','诗文'+(r.tags.length===1?'检索':'原文')),link(r.poem+' ↗',r.poetry_url),el('small','科学资料'),link(r.science_name+' ↗',r.science_url));$('sources-list').append(c);
+}
+cards();read(R[0]);$('search').oninput=e=>cards(e.target.value);
+const faces=['assistant','smile','happy','thinking','sad'];
+let index=0,historyList=[],controller;
+function face(name){$('avatar').src='images/'+name+'.PNG'}
+$('face').onclick=()=>face(faces[++index%faces.length]);
+function bubble(value,cls){
+ const n=el('div',value,cls);$('messages').append(n);n.scrollIntoView({block:'nearest'});return n;
+}
+$('reset').onclick=()=>{
+ controller?.abort();controller=null;historyList=[];$('messages').replaceChildren();$('assistant').classList.remove('active');$('send').disabled=false;$('question').value='';face('assistant');
+};
+$('question').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(min-width:761px)').matches){e.preventDefault();$('chat').requestSubmit()}};
+$('chat').onsubmit=async e=>{
+ e.preventDefault();const question=$('question').value.trim();if(!question||controller)return;
+ $('assistant').classList.add('active');
+ if(!onlineReady){$('messages').replaceChildren();bubble('请在已发布的 HTTPS 网站上使用自由问答。','reply');return}
+ const job=controller=new AbortController(),timer=setTimeout(()=>job.abort(),45000);
+ $('send').disabled=true;$('question').value='';face('thinking');bubble(question,'you');const answer=bubble('正在思考…','reply');
+ try{
+ const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,topic:'',history:historyList,mode:'free'}),signal:job.signal});
+ const data=await res.json().catch(()=>({}));if(controller!==job)return;
+ const errors={site_limit_minute:'请稍等一分钟再问。',site_limit_day:'今日额度已用完。',public_paused:'公开问答已暂停。',not_configured:'在线服务尚未配置。'};
+ if(!res.ok)throw Error(errors[data.error]||'在线请求失败（HTTP '+res.status+'）。');
+ if(typeof data.answer!=='string'||!data.answer.trim()||(data.mode&&data.mode!=='free'))throw Error('接口未返回自由问答内容。');
+ answer.textContent=data.answer;historyList=[...historyList,{role:'user',content:question},{role:'assistant',content:data.answer}].slice(-4);face('smile');
+ }catch(err){
+ if(controller!==job)return;
+ face('sad');answer.textContent=job.signal.aborted?'回答超时。':err.message.endsWith('。')?err.message:'无法连接在线服务，请检查网络或接口设置。';
+ answer.append(btn('重新编辑',()=>{$('question').value=question;$('question').focus()}));
+ }finally{clearTimeout(timer);if(controller===job){controller=null;$('send').disabled=false;$('messages').scrollTop=answer.offsetTop-$('messages').offsetTop}}
+};
