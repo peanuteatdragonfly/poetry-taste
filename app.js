@@ -6,16 +6,16 @@ const $=id=>document.getElementById(id);
 const el=(tag,value,cls)=>{const n=document.createElement(tag); if(value)n.textContent=value;if(cls)n.className=cls;return n;};
 const link=(title,url)=>{const a=el('a',title);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;};
 const btn=(label,fn)=>{const b=el('button',label);b.type='button';b.addEventListener('click',fn);return b;};
-const backgrounds={assistant:5872,museum:5871,culture:5875,sources:5873};
 function route(){
  const key=location.hash.slice(1),name=Object.hasOwn(backgrounds,key)?key:'assistant';
  document.querySelectorAll('.view').forEach(n=>n.hidden=n.id!==name);
  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+name?'page':'false'));
-document.body.dataset.view=name;document.getElementById('scene').style.backgroundImage='url(images/IMG_'+backgrounds[name]+'.jpg)';
+ document.body.dataset.view=name;
+ landscape(name,"high").then(img=>{if(img && currentView()===name && $("scene").firstChild!==img)$("scene").replaceChildren(img)});
  window.scrollTo(0,0);
 }
 window.onhashchange=route;route();
-for(let i=0;i<14;i++){
+for(let i=0;i<(innerWidth<760?6:10);i++){
  const leaf=el('i');leaf.style.cssText='left:'+Math.random()*98+'%;animation-duration:'+(9+Math.random()*11)+'s;animation-delay:-'+Math.random()*20+'s';$('leaves').append(leaf);
 }
 function settings(){
@@ -55,9 +55,7 @@ for(const r of R){
  const c=el('article');c.append(el('h2',r.food+' · '+r.theme),el('small','诗文'+(r.tags.length===1?'检索':'原文')),link(r.poem+' ↗',r.poetry_url),el('small','科学资料'),link(r.science_name+' ↗',r.science_url));$('sources-list').append(c);
 }
 cards();read(R[0]);$('search').oninput=e=>cards(e.target.value);
-const faces=['assistant','smile','happy','thinking','sad'];
 let index=0,historyList=[],controller;
-function face(name){$('avatar').src='images/'+name+'.PNG'}
 $('face').onclick=()=>face(faces[++index%faces.length]);
 function bubble(value,cls){
  const n=el('div',value,cls);$('messages').append(n);n.scrollIntoView({block:'nearest'});return n;
@@ -85,3 +83,46 @@ $('chat').onsubmit=async e=>{
  answer.append(btn('重新编辑',()=>{$('question').value=question;$('question').focus()}));
  }finally{clearTimeout(timer);if(controller===job){controller=null;$('send').disabled=false;$('messages').scrollTop=answer.offsetTop-$('messages').offsetTop}}
 };
+
+let selectedFace='assistant';
+portrait('assistant','high',$('avatar'));
+function face(name){
+ selectedFace=name;
+ portrait(name,'high').then(img=>{
+  if(!img||selectedFace!==name||img===$('avatar'))return;
+  img.alt='寻味助手';img.id='avatar';
+  $('face').replaceChildren(img);
+ });
+}
+for(const a of document.querySelectorAll('nav a')){
+ const hint=()=>landscape(a.hash.slice(1),'high');
+ a.addEventListener('pointerenter',hint);
+ a.addEventListener('focus',hint);
+ a.addEventListener('touchstart',hint,{passive:true});
+}
+window.addEventListener('load',async()=>{
+ if(navigator.connection?.saveData)return;
+ const idle=()=>new Promise(done=>window.requestIdleCallback?
+  requestIdleCallback(()=>done(),{timeout:600}):setTimeout(done,65));
+ const queue=[...Object.keys(backgrounds).map(key=>()=>landscape(key)),
+  ...faces.slice(1).map(name=>()=>portrait(name))];
+ for(const next of queue){await idle();await next()}
+});
+
+const opening=$('opening');
+let endOpening;
+function dismiss(){
+ clearTimeout(endOpening);
+ if(opening.open)opening.close();
+}
+function playIntro(){
+ document.querySelector('details').open=false;
+ if(!opening.showModal||opening.open)return;
+ opening.showModal();
+ endOpening=setTimeout(dismiss,5650);
+}
+$('skip').onclick=dismiss;
+$('replay').onclick=playIntro;
+opening.onclose=()=>clearTimeout(endOpening);
+window.addEventListener('hashchange',dismiss);
+if(currentView()==='assistant'&&!$('still').checked&&!matchMedia('(prefers-reduced-motion: reduce)').matches)playIntro();

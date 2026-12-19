@@ -1,11 +1,53 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>诗中寻味 · 诗词与食品科学</title><link rel="stylesheet" href="style.css?v=5">
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>诗中寻味 · 诗词与食品科学</title><script>
+'use strict';
+const backgrounds={assistant:5872,museum:5871,culture:5875,sources:5873};
+const faces=['assistant','smile','happy','thinking','sad'];
+const currentView=()=>Object.hasOwn(backgrounds,location.hash.slice(1))?location.hash.slice(1):'assistant';
+const pictures=new Map();
+function prepareImage(src,priority='low',existing){
+ const prior=pictures.get(src);
+ if(prior){
+  if(priority==='high')prior.image.fetchPriority='high';
+  return prior.ready;
+ }
+ const image=existing||new Image();
+ image.fetchPriority=priority;
+ image.decoding='async';
+ if(!existing){image.alt='';image.src=src}
+ const ready=(image.decode?image.decode():new Promise((resolve,reject)=>{
+  if(image.complete)return image.naturalWidth?resolve():reject();
+  image.onload=resolve;image.onerror=reject;
+ })).then(()=>image).catch(()=>{
+  if(image.naturalWidth)return image;
+  pictures.delete(src);return null;
+ });
+ pictures.set(src,{image,ready});
+ return ready;
+}
+const landscape=(key,priority)=>prepareImage('images/IMG_'+backgrounds[key]+'.jpg',priority);
+const portrait=(name,priority,existing)=>prepareImage('images/'+name+'.PNG',priority,existing);
+landscape(currentView(),'high');
+</script><link rel="stylesheet" href="style.css?v=7">
 <body><div id="scene"></div><div id="leaves"></div>
+<dialog id="opening" aria-label="诗中寻味开场">
+ <div class="sealTitle"><b>味</b>诗中寻味</div>
+ <div class="verse">一碗喉吻润，两碗破孤闷。<span>唐 · 卢仝《走笔谢孟谏议寄新茶》</span></div>
+ <div class="wonder">当<span>诗词</span>遇到<span>食品科学</span><strong>会发生什么？</strong></div>
+ <div class="teacup" aria-hidden="true">
+ <svg viewBox="0 0 240 145" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+ <g class="steam"><path d="M102 58 C76 39 122 32 100 14"/><path d="M123 54 C103 37 149 24 122 3"/><path d="M144 58 C121 44 164 30 147 19"/></g>
+ <path fill="#a0b6a0" d="M51 74 Q63 111 101 117 L101 124 H139 V117 Q177 111 189 74Z"/>
+ <ellipse cx="120" cy="74" rx="69" ry="11" fill="#fff8dd"/><ellipse cx="120" cy="76" rx="59" ry="7" fill="#c59a4e" stroke="none"/>
+ <path d="M32 124 Q120 143 208 124 M69 97 Q120 113 171 97"/>
+ </svg></div>
+ <button id="skip" autofocus>跳过　→</button><div class="timebar"></div>
+</dialog>
 <header><a class="brand" href="#assistant"><b>味</b>诗中寻味</a><nav><a href="#assistant">寻味助手</a><a href="#museum">诗食博物馆</a><a href="#culture">古今食事</a><a href="#sources">知识探索</a></nav>
-<details><summary>外观</summary><aside><label>字体 <select id="font"><option>宋体</option><option>楷体</option><option>黑体</option></select></label><label>字号 <output id="size"></output><input type="range" id="scale" min="14" max="22" value="17"></label><label>卡片不透明度 <output id="percent"></output><input type="range" id="opacity" min="60" max="100" value="95"></label><label><input type="checkbox" id="still"> 静止背景</label></aside></details></header>
-<main><section class="view" id="assistant"><div id="intro"><button id="face" aria-label="切换人物表情"><img id="avatar" src="images/assistant.PNG" alt="寻味助手"></button><h1>寻味助手</h1></div>
+<details><summary>外观</summary><aside><label>字体 <select id="font"><option>宋体</option><option>楷体</option><option>黑体</option></select></label><label>字号 <output id="size"></output><input type="range" id="scale" min="14" max="22" value="17"></label><label>卡片不透明度 <output id="percent"></output><input type="range" id="opacity" min="60" max="100" value="75"></label><label><input type="checkbox" id="still"> 静止背景</label><button id="replay">重播开场 ↗</button></aside></details></header>
+<main><section class="view" id="assistant"><div id="intro"><button id="face" aria-label="切换人物表情"><img fetchpriority="high" width="480" height="598" id="avatar" src="images/assistant.PNG" alt="寻味助手"></button><h1>寻味助手</h1></div>
 <div id="messages" role="log"></div>
 <form id="chat"><textarea id="question" required maxlength="500" rows="2" placeholder="问问 DeepSeek，请勿输入隐私信息" aria-label="自由提问"></textarea><div><button id="reset" type="button">↻　新对话</button><button id="send">发送 ↑</button></div></form></section>
 <section class="view" id="museum" hidden><h1>诗食博物馆</h1><input id="search" type="search" placeholder="搜食物、诗句、作者或科学现象" aria-label="搜索"><div class="grid" id="cards"></div></section>
 <section class="view" id="culture" hidden><h1>古今食事</h1><div id="choices"></div><div id="culture-list"></div></section>
 <section class="view" id="sources" hidden><h1>知识探索</h1><p>从诗文原句读起，再查阅食品科学资料。</p><div class="grid" id="sources-list"></div></section></main>
-<script src="config.js"></script><script src="knowledge/records.js?v=5"></script><script src="app.js?v=5"></script></body></html>
+<script src="config.js"></script><script src="knowledge/records.js?v=7"></script><script src="app.js?v=7"></script></body></html>
